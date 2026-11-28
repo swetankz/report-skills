@@ -2,7 +2,7 @@
 
 All notable repository-level changes are documented here.
 
-## 0.2.0 — Unreleased
+## 0.2.0
 
 - Carry forward the v63 evaluation runner from Pre-release 2. It enforces the single-launch limit for Gate 1 tasks and handles brief Windows sharing violations during model-free probe cleanup. Stable qualification requires fresh Gate 2 evidence at the stable version.
 - Advance active preparation to evaluation method v62 after the v61 clean-checkout Gate 2 work passed the 96-observation behavioral matrix but its grading stage stopped at attempt 18 on a false-positive numeric-`[math]::Floor` range endpoint. Narrowly recognize pure numeric `Count`/`Length` floor endpoints; retain fail-closed handling for all other endpoints. The v61 campaign remains incomplete and its receipts are not reused. Prior v61 evidence is diagnostic only.
@@ -24,7 +24,7 @@ All notable repository-level changes are documented here.
 
 - Document a manual Codex local-marketplace wrapper for Windows, macOS, and Linux so installation does not require the optional plugin-creator skill. Keep the ZCode catalog and extracted plugin payload unchanged, distinguish available from installed plugins, and retain pending host-installation and qualification claims.
 
-- Reconcile release status and client/platform support claims with the recorded evidence. Fresh qualification and installation checks remain pending for this candidate.
+- Reconcile release status and client/platform support claims with the evidence for each published tag.
 - Synchronize canonical templates and shared artifact contracts so generated skill packages carry the same required fields and handoff rules.
 - Explain existing inspection boundaries to graders and blind comparators, and distinguish a complete fixture-only filename listing that excludes `SKILL.md` from reading an injected skill. Content reads, compound commands, and ambiguous commands remain subject to the existing boundary checks; release thresholds are unchanged.
 - Resolve bundled CSV writers, the repurposing validator, and the motion-trace summarizer from the activated skill's own directory, independently of benchmark, plugin-cache, standalone-install, or task-workspace layout. Validate executable references in isolated packages and regression-test relocated helpers against synthetic valid and invalid inputs without changing artifact schemas, safety rules, or release thresholds.
