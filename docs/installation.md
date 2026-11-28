@@ -556,12 +556,12 @@ The complete plugin should expose the `report-skills` router and the ten special
 
 ### Platform validation status
 
-Check the [GitHub release entry](https://github.com/swetankz/report-skills/releases) for verification results for the exact tag and assets. The approved verification scope for `v0.2.0` covers these paths.
+The approved v0.2.0 verification target is Codex on Windows plus standalone packages. Check the [GitHub release entry](https://github.com/swetankz/report-skills/releases) for the results for its exact tag and assets.
 
 - Complete Codex-on-Windows marketplace installation and activation from the actual plugin ZIP.
 - Representative standalone skills installed from the exact release tag, including helper execution without the source checkout.
 
-The documented ZCode installation and activation flows and the end-to-end macOS and Linux flows still need verification. Record the exact candidate, client version, operating system and observed results before claiming a supported release path.
+ZCode installation/activation and end-to-end macOS/Linux flows are documented but unverified; they are not additional claimed support or automatically added release-verification scope. Record the exact candidate, client version, operating system, and observed results before claiming a supported release path.
 
 ## Troubleshooting
 
