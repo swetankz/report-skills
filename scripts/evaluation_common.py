@@ -49,7 +49,7 @@ CANONICAL_TRIGGER_TIMEOUT_SECONDS = 600
 TRIGGER_FAIL_FAST_ON_INCORRECT_METHOD = (
     "first-semantically-incorrect-observation-v1"
 )
-EVALUATION_METHOD_VERSION = "report-skills-release-evaluation-v65"
+EVALUATION_METHOD_VERSION = "report-skills-release-evaluation-v66"
 REPOSITORY_STATE_PROBE_POLICY = "blank-git-error-retry-three-attempts-v1"
 CODEX_INVOCATION_MODE = "resolved-native-implementation-v1"
 CODEX_TIMEOUT_TERMINATION_MODE = "process-tree-force-v1"
@@ -2463,7 +2463,7 @@ def task_trace_isolation_validation_errors(
         )
 
     def computed_parent_command_scan(command: str) -> str:
-        """Exclude only proven single-literal PowerShell regex operands.
+        """Exclude only proven single-literal regex or `rg` search operands.
 
         A transcript may serialize the executable and its -Command argument
         using concatenated POSIX quote tokens. Unfold only that complete,
@@ -2474,6 +2474,7 @@ def task_trace_isolation_validation_errors(
         continues to inspect the unchanged command.
         """
         payload = command
+        double_quoted_launcher = False
         launcher = re.fullmatch(
             r'\s*(?:"[^"\r\n]+"|[^\s\'";|&()<>]+)\s+'
             r'-(?:command|c)\s+(?P<payload>.+)',
@@ -2481,8 +2482,14 @@ def task_trace_isolation_validation_errors(
             re.IGNORECASE | re.DOTALL,
         )
         if launcher is not None:
+            raw_payload = launcher.group("payload")
+            double_quoted_launcher = raw_payload.startswith('"')
             # Do not treat source-shell expansion as an inert inner literal.
-            if not launcher.group("payload").startswith("'") or "$(" in command or "`" in command:
+            if (
+                not (raw_payload.startswith("'") or double_quoted_launcher)
+                or "$(" in command
+                or "`" in command
+            ):
                 return command
             # shlex tokenization does not evaluate variable expansion. Verify
             # the serializer consists only of constant fragments; PS variables
@@ -2540,6 +2547,11 @@ def task_trace_isolation_validation_errors(
             r"-(?:match|notmatch|cmatch|imatch|cnotmatch|inotmatch)\s+$",
             re.IGNORECASE,
         )
+        rg_prefix = re.compile(
+            r"(?:^|[;{(\n])\s*(?:[^\s;\"'|&()<>]*[/\\])?rg(?:\.exe)?"
+            r"(?:\s+(?!-(?:pre|hostname-bin)\b)(?:--?[A-Za-z0-9-]+(?:=[^\s;\"'|&()<>]+)?|[0-9]+))*\s+$",
+            re.IGNORECASE,
+        )
         excluded: list[tuple[int, int]] = []
         index = 0
         while index < len(payload):
@@ -2573,10 +2585,19 @@ def task_trace_isolation_validation_errors(
                 return command  # Expandable-string subexpressions execute code.
             # PS single quotes escape only doubled quotes. Backslashes and
             # backticks within them are data, never closing-quote escapes.
-            if quote == "'" and expression_prefix.search(payload[:start]):
+            if quote == "'" and not double_quoted_launcher and expression_prefix.search(payload[:start]):
                 following = payload[end:].lstrip()
                 if following and following[0] not in ";|)}":
                     return command  # Concatenation, members and dynamic operands.
+                excluded.append((start, end))
+            elif quote == "'" and rg_prefix.search(payload[:start]):
+                if end < len(payload) and not (payload[end].isspace() or payload[end] in ";|)}"):
+                    return command
+                stmt_tail = re.split(r"[;|)}\r\n]", payload[end:], maxsplit=1)[0]
+                if any(token in stmt_tail for token in ("$", "`", "(", ")", "{", "}", "&", "+", ">", "<", '"', "'")):
+                    return command
+                if re.search(r"(?:^|\s)--(?:pre|hostname-bin)(?:=|\s|$)", stmt_tail, re.IGNORECASE):
+                    return command
                 excluded.append((start, end))
             index = end
         if not excluded:

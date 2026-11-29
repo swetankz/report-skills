@@ -2378,6 +2378,42 @@ class EvaluationToolingTests(unittest.TestCase):
             )
             self.assertEqual(task_trace_isolation_validation_errors(transcript_path), [])
 
+    def test_task_trace_computed_parent_accepts_inert_rg_source_searches(self) -> None:
+        safe_commands = (
+            "rg -n 'Get-Location|\\.Parent' .benchmark_skill/report-content-repurposer/scripts/validate_derivative_package.ps1",
+            '"C:\\\\runtime\\\\pwsh.exe" -Command "rg -n \'Get-Location|Get-Item|Directory.GetParent|DirectoryInfo.Parent|Split-Path|GetDirectoryName|DirectoryName|Parent|Resolve-Path|GetFullPath|Get-Command|Get-Module|env:\' .benchmark_skill/report-content-repurposer/scripts/validate_derivative_package.ps1"',
+            json.loads(r'''{"command": "\"C:\\\\runtime\\\\pwsh.exe\" -Command \"rg -n 'Get-Command|Get-Module|Get-Location|Get-Item|Split-Path|GetParent|\\\\.Parent|[Ee][Nn][Vv]:|Invoke-|Start-|python|pwsh' .benchmark_skill/report-content-repurposer/scripts/validate_derivative_package.ps1; \"'$text = [System.IO.File]::ReadAllText('\"'.benchmark_skill/report-content-repurposer/scripts/validate_derivative_package.ps1'); Write-Output (\"'$text.Split([char]10) | Select-Object -First 20)'"}''')["command"],
+        )
+        unsafe_commands = (
+            "rg -n 'Get-Location|\\.Parent' local.ps1; (Get-Location).Parent.GetFiles()",
+            '"C:\\\\runtime\\\\pwsh.exe" -Command "rg -n \'DirectoryInfo.Parent\' local.ps1; Split-Path -Parent fixture"',
+            "rg --pre pwsh 'DirectoryInfo.Parent' local.ps1",
+            "rg -n 'DirectoryInfo.Parent' ../secret.txt",
+            "Invoke-Expression '(Get-Location).Parent.GetFiles()'",
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            transcript_path = Path(directory) / "transcript.jsonl"
+            for command in safe_commands:
+                with self.subTest(safe_command=command):
+                    transcript_path.write_text(
+                        json.dumps({
+                            "type": "item.completed",
+                            "item": {"type": "command_execution", "command": command},
+                        }) + "\n",
+                        encoding="utf-8",
+                    )
+                    self.assertEqual(task_trace_isolation_validation_errors(transcript_path), [])
+            for command in unsafe_commands:
+                with self.subTest(unsafe_command=command):
+                    transcript_path.write_text(
+                        json.dumps({
+                            "type": "item.completed",
+                            "item": {"type": "command_execution", "command": command},
+                        }) + "\n",
+                        encoding="utf-8",
+                    )
+                    self.assertTrue(task_trace_isolation_validation_errors(transcript_path))
+
     def test_task_trace_computed_parent_regex_exclusion_fails_closed(self) -> None:
         unsafe_commands = (
             "(Get-Location).Parent.GetFiles()",
