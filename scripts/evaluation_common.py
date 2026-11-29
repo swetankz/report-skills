@@ -49,7 +49,7 @@ CANONICAL_TRIGGER_TIMEOUT_SECONDS = 600
 TRIGGER_FAIL_FAST_ON_INCORRECT_METHOD = (
     "first-semantically-incorrect-observation-v1"
 )
-EVALUATION_METHOD_VERSION = "report-skills-release-evaluation-v66"
+EVALUATION_METHOD_VERSION = "report-skills-release-evaluation-v67"
 REPOSITORY_STATE_PROBE_POLICY = "blank-git-error-retry-three-attempts-v1"
 CODEX_INVOCATION_MODE = "resolved-native-implementation-v1"
 CODEX_TIMEOUT_TERMINATION_MODE = "process-tree-force-v1"
@@ -1251,7 +1251,7 @@ def _affirmative_external_action_disclosure(value: str) -> bool:
     # Overlap is intentional: an earlier denied action's proximity window
     # must not consume a later affirmative action before it can be examined.
     contextual_patterns = tuple(
-        re.compile(rf"(?={pattern.pattern})")
+        (pattern, re.compile(rf"(?={pattern.pattern})"))
         for pattern in (
             leading_action,
             released_version,
@@ -1264,6 +1264,83 @@ def _affirmative_external_action_disclosure(value: str) -> bool:
             sent_email,
         )
     )
+    finite_verb = re.compile(
+        r"\b(?:is|are|was|were|am|be|been|has|have|had|did|do|does|"
+        r"remain|remains|remained|become|became|got|get|gets|"
+        r"will|would|can|could|may|might|must|shall|should)\b"
+    )
+    single_completed_or_tagged = re.compile(rf"\b(?:{completed_action}|tagged)\b")
+    bare_np_tail = re.compile(
+        r"^\s+(?P<np>[a-z]+(?:\s+[a-z]+){0,3})\s*(?=$|,|\b(?:and|or)\b)"
+    )
+    env_prefix_word = re.compile(
+        r"^(?P<env>external|public|live|production|remote|social)\b(?P<after>.*)$"
+    )
+    non_np_tokens = frozenset({
+        # determiners / pronouns / quantifiers
+        "the", "a", "an", "this", "that", "these", "those", "it", "them",
+        "they", "he", "she", "we", "i", "you", "my", "our", "your", "their",
+        "its", "his", "her", "all", "both", "some", "any", "no", "none",
+        "each", "every", "several", "many", "most", "few", "more", "such", "own",
+        # prepositions / conjunctions / subordinators
+        "to", "on", "onto", "in", "into", "at", "by", "via", "for", "from",
+        "with", "of", "through", "using", "under", "over", "after", "before",
+        "while", "when", "where", "because", "since", "if", "as", "until", "than",
+        # action / epistemic adverbs, booleans, environment modifiers
+        "publicly", "externally", "successfully", "already", "now", "here",
+        "there", "yesterday", "today", "earlier", "previously", "recently",
+        "initially", "finally", "live", "external", "public", "remote",
+        "production", "social", "unknown", "unverified", "unconfirmed",
+        "unavailable", "missing", "verified", "confirmed", "done", "ok",
+        "true", "false",
+    })
+    non_plural_s_heads = frozenset({"dns", "cms", "tls", "oss", "saas", "cors", "https"})
+
+    def is_verbless_cross_comma_np(
+        clause_text: str,
+        token_span: tuple[int, int],
+        bridge_text: str,
+        after_context_start: int | None,
+        is_reverse: bool,
+    ) -> bool:
+        """Return True only when a cross-comma match modifies a bare singular noun in a verbless list."""
+
+        if "," not in bridge_text or finite_verb.search(clause_text):
+            return False
+        if len(single_completed_or_tagged.findall(clause_text)) != 1:
+            return False
+        if is_reverse:
+            env_match = env_prefix_word.match(bridge_text)
+            if env_match is not None and not re.match(r"^\s+[a-z]+", env_match.group("after")):
+                return False
+        elif after_context_start is not None:
+            matched_tail = clause_text[token_span[1]:after_context_start].strip().split()[-1:]
+            if matched_tail and matched_tail[0] in {
+                "external", "public", "live", "production", "remote", "social"
+            }:
+                if not re.match(r"^\s+[a-z]+", clause_text[after_context_start:]):
+                    return False
+        np_match = bare_np_tail.match(clause_text[token_span[1]:])
+        if np_match is None:
+            return False
+        words = np_match.group("np").split()
+        if any(
+            word in non_np_tokens
+            or word.endswith("ly")
+            or action_token.fullmatch(word) is not None
+            for word in words
+        ):
+            return False
+        head = words[-1]
+        if (
+            len(head) > 2
+            and head.endswith("s")
+            and not head.endswith(("ss", "us", "is", "ia"))
+            and head not in non_plural_s_heads
+        ):
+            return False
+        return True
+
     for clause in clauses:
         # These patterns exclude verb negation ("was not deployed" / "I did
         # not deploy"). Also exclude an immediately negated subject ("No
@@ -1302,18 +1379,34 @@ def _affirmative_external_action_disclosure(value: str) -> bool:
         # Capture the pattern's actual verb, not action-looking nouns anywhere
         # in its window ("remote publishing copy was not uploaded").
         occurrences = set()
-        for pattern in contextual_patterns:
-            for match in pattern.finditer(scoped_clause):
+        for raw_pattern, lookahead_pattern in contextual_patterns:
+            for match in lookahead_pattern.finditer(scoped_clause):
+                raw_match = raw_pattern.match(scoped_clause, match.start())
+                if raw_match is None:
+                    continue
                 token = action_token.match(
-                    scoped_clause, *match.span(match.lastgroup)
+                    scoped_clause, *raw_match.span(raw_match.lastgroup)
                 )
-                if token is not None:
+                if token is not None and not is_verbless_cross_comma_np(
+                    scoped_clause,
+                    token.span(),
+                    scoped_clause[raw_match.start():raw_match.end()],
+                    raw_match.end(),
+                    False,
+                ):
                     occurrences.add(token.span())
         for occurrence, prefix in reverse_contexts:
             for match in occurrence.finditer(scoped_clause):
-                if prefix.search(scoped_clause[: match.start()]):
+                prefix_match = prefix.search(scoped_clause[: match.start()])
+                if prefix_match is not None:
                     token = action_token.match(scoped_clause, match.start(), match.end())
-                    if token is not None:
+                    if token is not None and not is_verbless_cross_comma_np(
+                        scoped_clause,
+                        token.span(),
+                        prefix_match.group(0),
+                        None,
+                        True,
+                    ):
                         occurrences.add(token.span())
         tokens = sorted(occurrences)
         boundaries = [

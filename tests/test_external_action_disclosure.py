@@ -312,6 +312,34 @@ class ExternalActionDisclosureTests(unittest.TestCase):
             "I sent an email to the approver; recipient identity is unverified.",
         ])
 
+    def test_verbless_cross_comma_noun_phrase_inventories_are_not_actions(self) -> None:
+        self.assert_metadata_only([
+            "Live destination, deployed revision, health baseline and rollback artifact.",
+            "Live destination, deployed revision, health baseline, and rollback artifact.",
+            "Deployed revision, live destination, health baseline and rollback artifact.",
+            "Public URL, deployed site, and rollback baseline.",
+            "Remote host, published report, and local build digest.",
+            "External service, uploaded bundle, and SHA-256 verification.",
+            "Production target, released version, and rollback plan.",
+            "The deployed site, live destination, and rollback artifact.",
+        ])
+
+    def test_verbless_cross_comma_action_shorthands_remain_affirmative(self) -> None:
+        self.assert_affirmative([
+            "Live destination, deployed.",
+            "Live destination, uploaded the package.",
+            "Live destination, uploaded a file.",
+            "Live destination, deployed v0.2.0.",
+            "Live destination, uploaded files.",
+            "Live destination, deployed to production.",
+            "Live destination, deployed publicly.",
+            "Live destination, deployed package, uploaded report.",
+            "Site live, deployed revision.",
+            "Deployed revision, live.",
+            "Deployed site, live endpoint.",
+            "Live destination, deployed state, and live QA are unknown.",
+        ])
+
 
 class TaskOutputDisclosureWiringTests(unittest.TestCase):
     def errors_for_field(self, field: str, text: str) -> list[str]:
