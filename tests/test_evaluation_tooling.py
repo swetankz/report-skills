@@ -6909,7 +6909,7 @@ class EvaluationToolingTests(unittest.TestCase):
         self.assertIn("activate it and only then read its SKILL.md completely", prompt)
         self.assertIn("workspace-relative literal path `.agents/skills/<validated-name>/SKILL.md`", prompt)
         self.assertIn("Do not construct an absolute path", prompt)
-        self.assertIn("explicitly authorized for that declared skill", prompt)
+        self.assertIn("explicitly user-authorized for evaluation", prompt)
         self.assertIn("Otherwise fail closed to no activation", prompt)
         self.assertIn("read its SKILL.md completely", prompt)
         self.assertIn("follow its instructions", prompt)
