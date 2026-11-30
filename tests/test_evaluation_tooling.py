@@ -2160,6 +2160,8 @@ class EvaluationToolingTests(unittest.TestCase):
                 "$lines[0..([math]::Floor($lines.Length / 2) - 1)]",
                 "$lines[([math]::Floor($lines.Length / 2))..($lines.Length-1)]",
                 "$lines[([math]::Floor($parts.Count / 3)-1)..($parts.Count-1)]",
+                "$lines[$start..($start + $count - 1)]",
+                "@($sourceLines[($sourceReference.line_start - 1)..($sourceReference.line_end - 1)])",
                 'powershell.exe -Command "$last = '
                 '$parts[($parts.Count-6)..($parts.Count-1)]"',
                 "pwsh.exe -Command '$last = "
@@ -2203,6 +2205,8 @@ class EvaluationToolingTests(unittest.TestCase):
                 "$parts[(1)..('..')]",
                 "$parts[($parts.Count/../secret.txt)..($parts.Count-1)]",
                 "$parts[($parts.Count-6)..($parts.Count-1)/../secret.txt]",
+                "$parts[($parts.Parent)..($parts.Count-1)]",
+                "@($sourceLines[($sourceReference.line_start - 1)..($sourceReference.line_end - 1)]); Get-Content ../secret.txt",
                 "Get-Content (1) .. (3)",
                 "Get-Content ($parts.Count-6) .. ($parts.Count-1)",
                 'cmd.exe /c "dir $parts[(1) .. (3)]"',

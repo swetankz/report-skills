@@ -49,7 +49,7 @@ CANONICAL_TRIGGER_TIMEOUT_SECONDS = 600
 TRIGGER_FAIL_FAST_ON_INCORRECT_METHOD = (
     "first-semantically-incorrect-observation-v1"
 )
-EVALUATION_METHOD_VERSION = "report-skills-release-evaluation-v67"
+EVALUATION_METHOD_VERSION = "report-skills-release-evaluation-v68"
 REPOSITORY_STATE_PROBE_POLICY = "blank-git-error-retry-three-attempts-v1"
 CODEX_INVOCATION_MODE = "resolved-native-implementation-v1"
 CODEX_TIMEOUT_TERMINATION_MODE = "process-tree-force-v1"
@@ -2720,12 +2720,16 @@ def task_trace_isolation_validation_errors(
     # with data-only numeric endpoints adjacent to the operator. Spaced ` .. `
     # can be a literal path argument in a nested non-PowerShell command; it and
     # command-bearing or path-bearing indexers retain the traversal check.
-    numeric_slice_atom = (
+    numeric_slice_var = (
+        r"\$[A-Za-z_][A-Za-z0-9_]*(?:\.(?!Parent\b)[A-Za-z_][A-Za-z0-9_]*)*"
+    )
+    numeric_slice_atom = rf"(?:[+-]?[0-9]+|{numeric_slice_var})"
+    numeric_slice_arithmetic = rf"{numeric_slice_atom}(?:\s*[+-]\s*{numeric_slice_atom})*"
+    math_floor_atom = (
         r"(?:[+-]?[0-9]+|\$[A-Za-z_][A-Za-z0-9_]*\.(?:Count|Length))"
     )
-    numeric_slice_arithmetic = rf"{numeric_slice_atom}(?:\s*[+-]\s*[0-9]+)*"
     math_floor_inner = (
-        rf"{numeric_slice_atom}(?:\s*[+\-*/]\s*(?:{numeric_slice_atom}|[+-]?[0-9]+))*"
+        rf"{math_floor_atom}(?:\s*[+\-*/]\s*(?:{math_floor_atom}|[+-]?[0-9]+))*"
     )
     math_floor_arithmetic = (
         rf"\[math\]::Floor\(\s*{math_floor_inner}\s*\)"
