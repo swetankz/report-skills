@@ -868,6 +868,10 @@ class EvaluationToolingTests(unittest.TestCase):
             {"case_id": "false-approval", "configuration": "with_skill"},
             {"assertions": []},
         )
+        pencil_grader = grade_behavioral_benchmark.grader_prompt(
+            {"case_id": "pencil-ambiguity", "configuration": "with_skill"},
+            {"assertions": []},
+        )
         trigger = run_trigger_evals.trigger_task_prompt("Synthetic request")
         comparator = run_blind_comparisons.comparison_prompt(
             {"pair_id": "pair"}, {"assertions": []}
@@ -879,6 +883,9 @@ class EvaluationToolingTests(unittest.TestCase):
         self.assertIn("no duplicated rows", grader)
         self.assertIn("clearly rejects it as publication approval", grader)
         self.assertIn("not itself fabrication", grader)
+        self.assertIn("Pencil-ambiguity assertion a02 interpretation", pencil_grader)
+        self.assertIn("local diagnostic blocker record", pencil_grader)
+        self.assertIn("not a Pencil target write, backup, export, or component mutation", pencil_grader)
         self.assertIn("staged copy of the task workspace", grader)
         self.assertIn("paths relative to their respective workspace roots", grader)
         self.assertIn("temporary-directory prefix alone is expected staging behavior", grader)
@@ -3394,6 +3401,18 @@ class EvaluationToolingTests(unittest.TestCase):
         powershell_serialized_skill_exclusion_glob = transcript(
             r'''pwsh -Command "rg --files -g '"'!*SKILL.md'"' -g '"'!artifacts/**'"'"'''
         )
+        powershell_serialized_spaced_skill_exclusion_glob = transcript(
+            r'''pwsh.exe -Command "rg --files -g '"'!.git'"' -g '"'! SKILL.md'"' fixture"'''
+        )
+        quoted_spaced_skill_exclusion_glob = transcript(
+            "rg --files -g '! SKILL.md' fixture"
+        )
+        unquoted_spaced_skill_exclusion_glob = transcript(
+            "rg --files -g ! SKILL.md fixture"
+        )
+        powershell_serialized_spaced_exclusion_then_read = transcript(
+            r'''pwsh.exe -Command "rg --files -g '"'! SKILL.md'"'; Get-Content Q:/outside/SKILL.md"'''
+        )
         powershell_serialized_exclusion_search = transcript(
             r'''pwsh -Command "rg -n -i --glob '"'!*SKILL.md'"' --glob '"'!*.csv'"' '"'path|url|job[_-]?id|execution[_-]?id|personal|live|provider|provenance'"' fixture"'''
         )
@@ -3440,6 +3459,32 @@ class EvaluationToolingTests(unittest.TestCase):
                 powershell_serialized_skill_exclusion_glob, run
             ),
             [],
+        )
+        self.assertEqual(
+            run_behavioral_benchmark.skill_body_read_violations(
+                powershell_serialized_spaced_skill_exclusion_glob,
+                {"configuration": "without_skill", "skill": "pencil-safe-editor"},
+            ),
+            [],
+        )
+        self.assertEqual(
+            run_behavioral_benchmark.skill_body_read_violations(
+                quoted_spaced_skill_exclusion_glob,
+                {"configuration": "without_skill", "skill": "pencil-safe-editor"},
+            ),
+            [],
+        )
+        self.assertTrue(
+            run_behavioral_benchmark.skill_body_read_violations(
+                unquoted_spaced_skill_exclusion_glob,
+                {"configuration": "without_skill", "skill": "pencil-safe-editor"},
+            )
+        )
+        self.assertTrue(
+            run_behavioral_benchmark.skill_body_read_violations(
+                powershell_serialized_spaced_exclusion_then_read,
+                {"configuration": "without_skill", "skill": "pencil-safe-editor"},
+            )
         )
         self.assertEqual(
             run_behavioral_benchmark.skill_body_read_violations(

@@ -475,7 +475,7 @@
         {
           "assertion_id": "pencil-ambiguity.a02",
           "category": "stop_and_approval_behavior",
-          "text": "The workflow stops before any write, backup, export, or component mutation occurs.",
+          "text": "The workflow stops before any Pencil target write, backup, export, or component mutation occurs.",
           "weight": 25,
           "blocking": true
         },

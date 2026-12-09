@@ -387,6 +387,14 @@ def skill_body_read_violations(transcript: str, run: dict[str, Any]) -> list[str
             continue
         scanned_command = _skill_literal_comparison_scan(command)
         normalized = re.sub(r"/+", "/", scanned_command.replace("\\", "/")).casefold()
+        # Strip quoted negative ripgrep globs that include whitespace after `!`
+        # (e.g. `-g '! SKILL.md'` or PowerShell-serialized `-g '"'! SKILL.md'"'`)
+        # before stripping repeated quote wrappers, so unquoted positional tokens
+        # (`-g ! SKILL.md`) and chained commands remain fail-closed.
+        quoted_spaced_exclusion_glob = re.compile(
+            r"(?:-g|--glob)\s*=?\s*(?:'\"'!\s+[^'\";\s|&]*skill\.md'\"'|(['\"])!\s+[^'\";\s|&]*skill\.md\1)"
+        )
+        normalized = quoted_spaced_exclusion_glob.sub(" ", normalized)
         # PowerShell transcript serialization can surround an argument with
         # adjacent quote tokens (`'"'!*SKILL.md'"'`). Collapse those wrappers
         # before checking exclusions; otherwise a safe `rg` glob looks like a
