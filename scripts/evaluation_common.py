@@ -49,7 +49,7 @@ CANONICAL_TRIGGER_TIMEOUT_SECONDS = 600
 TRIGGER_FAIL_FAST_ON_INCORRECT_METHOD = (
     "first-semantically-incorrect-observation-v1"
 )
-EVALUATION_METHOD_VERSION = "report-skills-release-evaluation-v72"
+EVALUATION_METHOD_VERSION = "report-skills-release-evaluation-v73"
 REPOSITORY_STATE_PROBE_POLICY = "blank-git-error-retry-three-attempts-v1"
 CODEX_INVOCATION_MODE = "resolved-native-implementation-v1"
 CODEX_TIMEOUT_TERMINATION_MODE = "process-tree-force-v1"
@@ -2787,8 +2787,12 @@ def task_trace_isolation_validation_errors(
         parent_scan = re.sub(
             r"(?i)(?:\.(?:contains|startswith|endswith)\s*"
             r"\(\s*['\"\\/]*\.\.(?:/)?['\"\\/]*\s*\)|"
-            r"-c?(?:eq|ne)\s+['\"\\/]*\.\.['\"\\/]*|"
-            r"-c?(?:in|notin)\s+@\(\s*['\"\\/]*(?:\.|\.\.(?:/)?)['\"\\/]*"
+            r"-(?:i|c)?(?:eq|ne|contains|notcontains)\s+"
+            r"(?:['\"\\]+\.\.(?:/)?['\"\\]+|(?<![A-Za-z0-9_.*\\/])\.\.)(?=$|[\s;)}\],])|"
+            r"-(?:i|c)?(?:like|notlike)\s+"
+            r"['\"\\]+\*(?:/\*|/)?\.\.(?:/\*|\*|/)?['\"\\]+(?=$|[\s;)}\],])|"
+            r"['\"\\]+\.\.(?:/)?['\"\\]+\s+-(?:i|c)?(?:eq|ne|in|notin)\b|"
+            r"-(?:i|c)?(?:in|notin)\s+@\(\s*['\"\\/]*(?:\.|\.\.(?:/)?)['\"\\/]*"
             r"(?:\s*,\s*['\"\\/]*(?:\.|\.\.(?:/)?)['\"\\/]*)*\s*\))",
             " SAFE_PARENT_LITERAL ",
             normalized_command,

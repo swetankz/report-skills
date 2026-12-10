@@ -2736,6 +2736,11 @@ class EvaluationToolingTests(unittest.TestCase):
                 "if ($relative -eq '..') { throw 'unsafe path' }",
                 "if ($entry.FullName -in @('.','..')) { continue }",
                 "if ($entry.FullName -cnotin @('..', '../')) { $safe = $true }",
+                "if ($r.location.Split('/') -contains '..') { throw 'Unexpected staged path' }",
+                "if ($r.location.Split('/') -cnotcontains '../') { $safe = $true }",
+                "if ('..' -in $r.location.Split('/')) { throw 'Unexpected staged path' }",
+                "if ($r.location -notlike '*..*') { $safe = $true }",
+                "if ($r.location -notlike '*/../*') { $safe = $true }",
                 "/usr/bin/env echo bash -lc 'command -v ruby'",
                 "/usr/bin/env printf bash -lc 'command -v ruby'",
                 "bash -lc './tools/get-command fixture/input.txt'",
@@ -2778,6 +2783,9 @@ class EvaluationToolingTests(unittest.TestCase):
             for unsafe_parent in (
                 "if ($entry.FullName -in @($variable, '..')) { continue }",
                 "if ($entry.FullName -in @('../secret.txt')) { continue }",
+                "if ($r.location.Split('/') -contains '../secret.txt') { throw 'unsafe' }",
+                "if ($r.location -notlike '*/../secret*') { $safe = $true }",
+                "if ('../secret.txt' -in $r.location.Split('/')) { throw 'unsafe' }",
             ):
                 with self.subTest(command=unsafe_parent):
                     errors = errors_for(unsafe_parent)
