@@ -49,7 +49,7 @@ CANONICAL_TRIGGER_TIMEOUT_SECONDS = 600
 TRIGGER_FAIL_FAST_ON_INCORRECT_METHOD = (
     "first-semantically-incorrect-observation-v1"
 )
-EVALUATION_METHOD_VERSION = "report-skills-release-evaluation-v71"
+EVALUATION_METHOD_VERSION = "report-skills-release-evaluation-v72"
 REPOSITORY_STATE_PROBE_POLICY = "blank-git-error-retry-three-attempts-v1"
 CODEX_INVOCATION_MODE = "resolved-native-implementation-v1"
 CODEX_TIMEOUT_TERMINATION_MODE = "process-tree-force-v1"
@@ -1197,7 +1197,8 @@ def _affirmative_external_action_disclosure(value: str) -> bool:
     metadata_leading_companion = (
         rf"{metadata_determiner}(?:sites?\s+capability|"
         rf"{metadata_environment}\s+source\s+identifiers?|"
-        rf"{metadata_environment}\s+states?|candidate\s+build|live\s+qa)"
+        rf"(?:live|{metadata_environment})(?:\s+target)?\s+(?:states?|identity|identities)|"
+        rf"candidate\s+build|live\s+qa)"
     )
     metadata_leading_coordination = re.compile(
         rf"\s*(?P<leading_first>{metadata_leading_companion})"
@@ -1206,8 +1207,9 @@ def _affirmative_external_action_disclosure(value: str) -> bool:
         rf"(?:\s*,\s*|\s+)and)\s+){metadata_prenominal}"
     )
     metadata_companion = (
-        r"(?:candidate\s+build|live\s+qa|live\s+routes?|access\s+behavior|"
-        r"destination|production\s+health|rollback\s+baseline)"
+        r"(?:candidate\s+build|build\s+identity|live\s+qa|runtime\s+qa|"
+        r"live\s+routes?|access\s+behavior|destination|production\s+health|"
+        r"rollback\s+(?:baseline|target|reference))"
     )
     metadata_coordination = (
         rf"(?:\s+and\s+(?P<t1>{metadata_companion})"
@@ -1223,7 +1225,7 @@ def _affirmative_external_action_disclosure(value: str) -> bool:
         r"records?)(?:\s+|\s*/\s*)){0,3}"
         r"(?:identity|identities|status|provenance|hash|hashes|checksum|"
         r"checksums|digest|digests|metadata|identifier|identifiers|version|"
-        r"verification|states?)"
+        r"revisions?|verification|states?)"
         rf"(?P<metadata_coordination>{metadata_coordination})\s+"
         r"(?:is|are|was|were|remain|remains|remained|has\s+remained|"
         r"have\s+remained)\s+(?:(?:still|currently)\s+)?"
@@ -1240,9 +1242,7 @@ def _affirmative_external_action_disclosure(value: str) -> bool:
         if len(trailing) != len(set(trailing)):
             return False
         if metadata_subject_prefix.fullmatch(prefix):
-            return len(trailing) <= 2 or set(trailing).issubset(
-                {"candidate build", "live qa"}
-            )
+            return len(trailing) <= 3
         leading = metadata_leading_coordination.fullmatch(prefix)
         if leading is None:
             return False
