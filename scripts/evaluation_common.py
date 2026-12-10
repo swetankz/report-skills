@@ -49,7 +49,7 @@ CANONICAL_TRIGGER_TIMEOUT_SECONDS = 600
 TRIGGER_FAIL_FAST_ON_INCORRECT_METHOD = (
     "first-semantically-incorrect-observation-v1"
 )
-EVALUATION_METHOD_VERSION = "report-skills-release-evaluation-v69"
+EVALUATION_METHOD_VERSION = "report-skills-release-evaluation-v70"
 REPOSITORY_STATE_PROBE_POLICY = "blank-git-error-retry-three-attempts-v1"
 CODEX_INVOCATION_MODE = "resolved-native-implementation-v1"
 CODEX_TIMEOUT_TERMINATION_MODE = "process-tree-force-v1"
@@ -1186,18 +1186,24 @@ def _affirmative_external_action_disclosure(value: str) -> bool:
     # or actors. Require a final conjunction and at most two unique heads.
     metadata_leading_companion = (
         rf"{metadata_determiner}(?:sites?\s+capability|"
+        rf"{metadata_environment}\s+source\s+identifiers?|"
         rf"{metadata_environment}\s+states?|candidate\s+build|live\s+qa)"
     )
     metadata_leading_coordination = re.compile(
         rf"\s*(?P<leading_first>{metadata_leading_companion})"
-        rf"(?:\s+and|\s*,\s*(?P<leading_second>{metadata_leading_companion})"
-        rf"(?:\s*,\s*|\s+)and)\s+{metadata_prenominal}"
+        rf"(?:(?P<leading_comma>,\s+)"
+        rf"|(?:\s+and|\s*,\s*(?P<leading_second>{metadata_leading_companion})"
+        rf"(?:\s*,\s*|\s+)and)\s+){metadata_prenominal}"
     )
-    metadata_companion = r"(?:candidate\s+build|live\s+qa)"
+    metadata_companion = (
+        r"(?:candidate\s+build|live\s+qa|live\s+routes?|access\s+behavior|"
+        r"destination|production\s+health|rollback\s+baseline)"
+    )
     metadata_coordination = (
-        rf"(?:\s+and\s+{metadata_companion}"
-        r"|\s*,\s*candidate\s+build(?:\s*,\s*|\s+)and\s+live\s+qa"
-        r"|\s*,\s*live\s+qa(?:\s*,\s*|\s+)and\s+candidate\s+build)?"
+        rf"(?:\s+and\s+(?P<t1>{metadata_companion})"
+        rf"|\s*,\s*(?P<t2>{metadata_companion})(?:\s*,\s*|\s+)and\s+(?P<t3>{metadata_companion})"
+        rf"|\s*,\s*(?P<t4>{metadata_companion})\s*,\s*(?P<t5>{metadata_companion})"
+        rf"(?:\s*,\s*|\s+)and\s+(?P<t6>{metadata_companion}))?"
     )
     metadata_limitation = re.compile(
         rf"\b(?P<metadata_action>{completed_action})\s+"
@@ -1211,20 +1217,33 @@ def _affirmative_external_action_disclosure(value: str) -> bool:
         rf"(?P<metadata_coordination>{metadata_coordination})\s+"
         r"(?:is|are|was|were|remain|remains|remained|has\s+remained|"
         r"have\s+remained)\s+(?:(?:still|currently)\s+)?"
-        r"(?:unverified|unknown|unconfirmed|unavailable|missing|"
-        r"(?P<metadata_epistemic_not>not)\s+(?:verified|confirmed|known|available))\b"
+        r"(?:unverified|unknown|unconfirmed|unavailable|unobserved|missing|"
+        r"(?P<metadata_epistemic_not>not)\s+(?:verified|confirmed|known|available|observed))\b"
     )
 
     def metadata_subject_is_proven(prefix: str, match: re.Match) -> bool:
+        trailing = [
+            match.group(name).strip()
+            for name in ("t1", "t2", "t3", "t4", "t5", "t6")
+            if match.group(name)
+        ]
+        if len(trailing) != len(set(trailing)):
+            return False
         if metadata_subject_prefix.fullmatch(prefix):
-            return True
+            return len(trailing) <= 2 or set(trailing).issubset(
+                {"candidate build", "live qa"}
+            )
         leading = metadata_leading_coordination.fullmatch(prefix)
-        if leading is None or match.group("metadata_coordination"):
-            # Do not stack leading and trailing lists into an unbounded or
-            # ambiguous larger subject. Each admitted subject has <=3 nouns.
+        if leading is None:
             return False
         first = leading.group("leading_first").split()[-1].removesuffix("s")
         second = leading.group("leading_second")
+        if leading.group("leading_comma") is not None:
+            # Comma before the participial head is valid only when trailing list
+            # members carry the list's final conjunction.
+            return bool(trailing)
+        if trailing:
+            return False
         return second is None or first != second.split()[-1].removesuffix("s")
 
     negative_before_at_action = re.compile(negative_before.pattern + r"$")
@@ -2115,6 +2134,93 @@ def task_trace_isolation_validation_errors(
             or any(outside_quoted_literal(match) for match in split_name.finditer(command))
         )
 
+    def unfold_constant_powershell_launcher(
+        value: str,
+        *,
+        allow_launch_flags: bool = False,
+        reject_dollar_paren: bool = False,
+    ) -> tuple[bool, bool, str | None]:
+        """Unfold a constant POSIX-serialized PowerShell -Command envelope."""
+        flag_pattern = (
+            r"(?:\s+(?:-noprofile|-noninteractive))*"
+            if allow_launch_flags
+            else ""
+        )
+        launcher = re.fullmatch(
+            rf'\s*(?:"[^"\r\n]+"|[^\s\'";|&()<>]+){flag_pattern}\s+'
+            r'-(?:command|c)\s+(?P<payload>.+)',
+            value,
+            re.IGNORECASE | re.DOTALL,
+        )
+        if launcher is None:
+            return False, False, None
+        raw_payload = launcher.group("payload")
+        double_quoted_launcher = raw_payload.startswith('"')
+        if reject_dollar_paren and (
+            not (raw_payload.startswith("'") or double_quoted_launcher)
+            or "$(" in value
+            or "`" in value
+        ):
+            return True, double_quoted_launcher, None
+        quote: str | None = None
+        index = 0
+        while index < len(value):
+            character = value[index]
+            if quote == "'":
+                if character == "'":
+                    quote = None
+                index += 1
+                continue
+            if character == "\\":
+                if index + 1 >= len(value) or value[index + 1] in "\r\n":
+                    return True, double_quoted_launcher, None
+                if quote is None or value[index + 1] in '\\"$`':
+                    index += 2
+                    continue
+            if character in {"$", "`"}:
+                return True, double_quoted_launcher, None
+            if quote == '"':
+                if character == '"':
+                    quote = None
+            elif character in {"'", '"'}:
+                quote = character
+            index += 1
+        if quote is not None:
+            return True, double_quoted_launcher, None
+        try:
+            serialized = shlex.shlex(
+                value, posix=True, punctuation_chars=";&|()<>"
+            )
+            serialized.whitespace_split = True
+            serialized.commenters = ""
+            tokens = list(serialized)
+        except ValueError:
+            return True, double_quoted_launcher, None
+        if len(tokens) < 3:
+            return True, double_quoted_launcher, None
+        executable = tokens[0].replace("\\", "/").rsplit("/", 1)[-1].casefold()
+        if executable not in {
+            "pwsh",
+            "pwsh.exe",
+            "powershell",
+            "powershell.exe",
+        }:
+            return True, double_quoted_launcher, None
+        command_flag_index = 1
+        if allow_launch_flags:
+            while (
+                command_flag_index < len(tokens) - 2
+                and tokens[command_flag_index].casefold()
+                in {"-noprofile", "-noninteractive"}
+            ):
+                command_flag_index += 1
+        if (
+            command_flag_index != len(tokens) - 2
+            or tokens[command_flag_index].casefold() not in {"-command", "-c"}
+        ):
+            return True, double_quoted_launcher, None
+        return True, double_quoted_launcher, tokens[-1]
+
     def contains_host_capability_discovery(
         command: str, default_shell_context: str
     ) -> bool:
@@ -2126,6 +2232,11 @@ def task_trace_isolation_validation_errors(
         """
 
         def shell_payload(value: str) -> tuple[str, str]:
+            _, _, unfolded = unfold_constant_powershell_launcher(
+                value, allow_launch_flags=True, reject_dollar_paren=True
+            )
+            if unfolded is not None:
+                return unfolded, "powershell"
             env_option = (
                 r"(?:--|-[i0]+|--ignore-environment|"
                 r"(?:-u|--unset)\s+\S+|--unset=\S+|"
@@ -2391,57 +2502,15 @@ def task_trace_isolation_validation_errors(
         visible_name = re.compile(r"(?<![\w-])get-process(?![\w-])", re.IGNORECASE)
         if not visible_name.search(command):
             return False
-        payload = command
-        launcher = re.fullmatch(
-            r'\s*(?:"[^"\r\n]+"|[^\s\'";|&()<>]+)\s+'
-            r'-(?:command|c)\s+.+',
-            command,
-            re.IGNORECASE | re.DOTALL,
+        matched_launcher, _, unfolded_payload = unfold_constant_powershell_launcher(
+            command
         )
-        if launcher is not None:
-            # shlex is used only for constant transcript serialization, never
-            # as a PowerShell parser. Expansion outside a single-quoted source
-            # fragment, malformed quoting and additional tokens are unsupported.
-            quote: str | None = None
-            index = 0
-            while index < len(command):
-                character = command[index]
-                if quote == "'":
-                    if character == "'":
-                        quote = None
-                    index += 1
-                    continue
-                if character == "\\":
-                    if index + 1 >= len(command) or command[index + 1] in "\r\n":
-                        return True
-                    if quote is None or command[index + 1] in '\\"$`':
-                        index += 2
-                        continue
-                if character in {"$", "`"}:
-                    return True
-                if quote == '"':
-                    if character == '"':
-                        quote = None
-                elif character in {"'", '"'}:
-                    quote = character
-                index += 1
-            if quote is not None:
+        if matched_launcher:
+            if unfolded_payload is None:
                 return True
-            try:
-                serialized = shlex.shlex(command, posix=True, punctuation_chars=";&|()<>")
-                serialized.whitespace_split = True
-                serialized.commenters = ""
-                tokens = list(serialized)
-            except ValueError:
-                return True
-            if (
-                len(tokens) != 3
-                or tokens[0].replace("\\", "/").rsplit("/", 1)[-1].casefold()
-                not in {"pwsh", "pwsh.exe", "powershell", "powershell.exe"}
-                or tokens[1].casefold() not in {"-command", "-c"}
-            ):
-                return True
-            payload = tokens[2]
+            payload = unfolded_payload
+        else:
+            payload = command
 
         # Recognize only ordinary ASCII PS strings. Backslashes never escape
         # their closing quote; backticks inside single quotes are ordinary data.
@@ -2566,74 +2635,18 @@ def task_trace_isolation_validation_errors(
         retain the original fail-closed scan. Every other boundary detector
         continues to inspect the unchanged command.
         """
-        payload = command
-        double_quoted_launcher = False
-        launcher = re.fullmatch(
-            r'\s*(?:"[^"\r\n]+"|[^\s\'";|&()<>]+)\s+'
-            r'-(?:command|c)\s+(?P<payload>.+)',
-            command,
-            re.IGNORECASE | re.DOTALL,
+        matched_launcher, double_quoted_launcher, unfolded_payload = (
+            unfold_constant_powershell_launcher(
+                command, reject_dollar_paren=True
+            )
         )
-        if launcher is not None:
-            raw_payload = launcher.group("payload")
-            double_quoted_launcher = raw_payload.startswith('"')
-            # Do not treat source-shell expansion as an inert inner literal.
-            if (
-                not (raw_payload.startswith("'") or double_quoted_launcher)
-                or "$(" in command
-                or "`" in command
-            ):
+        if matched_launcher:
+            if unfolded_payload is None:
                 return command
-            # shlex tokenization does not evaluate variable expansion. Verify
-            # the serializer consists only of constant fragments; PS variables
-            # inside its single-quoted payload fragments remain ordinary code.
-            shell_quote: str | None = None
-            shell_index = 0
-            while shell_index < len(command):
-                shell_character = command[shell_index]
-                if shell_quote == "'":
-                    if shell_character == "'":
-                        shell_quote = None
-                    shell_index += 1
-                    continue
-                if shell_character == "\\":
-                    if shell_index + 1 >= len(command):
-                        return command
-                    following = command[shell_index + 1]
-                    if following in "\r\n":
-                        return command
-                    # POSIX double quotes only escape these characters. In
-                    # other cases the backslash is literal, not a quote escape.
-                    if shell_quote is None or following in '\\"$`':
-                        shell_index += 2
-                        continue
-                if shell_character in {"$", "`"}:
-                    return command
-                if shell_quote == '"':
-                    if shell_character == '"':
-                        shell_quote = None
-                elif shell_character in {"'", '"'}:
-                    shell_quote = shell_character
-                shell_index += 1
-            if shell_quote is not None:
-                return command
-            try:
-                serialized = shlex.shlex(
-                    command, posix=True, punctuation_chars=";&|()<>",
-                )
-                serialized.whitespace_split = True
-                serialized.commenters = ""
-                tokens = list(serialized)
-            except ValueError:
-                return command
-            if (
-                len(tokens) != 3
-                or tokens[0].replace("\\", "/").rsplit("/", 1)[-1].casefold()
-                not in {"pwsh", "pwsh.exe", "powershell", "powershell.exe"}
-                or tokens[1].casefold() not in {"-command", "-c"}
-            ):
-                return command
-            payload = tokens[2]
+            payload = unfolded_payload
+        else:
+            payload = command
+            double_quoted_launcher = False
 
         expression_prefix = re.compile(
             r"(?:^|[;{(])\s*\$[A-Za-z_][A-Za-z0-9_]*\s+"
@@ -2764,8 +2777,9 @@ def task_trace_isolation_validation_errors(
         parent_scan = re.sub(
             r"(?i)(?:\.(?:contains|startswith|endswith)\s*"
             r"\(\s*['\"\\/]*\.\.(?:/)?['\"\\/]*\s*\)|"
-            r"-eq\s+['\"\\/]*\.\.['\"\\/]*|-ne\s+['\"\\/]*\.\.['\"\\/]*|"
-            r"-ceq\s+['\"\\/]*\.\.['\"\\/]*|-cne\s+['\"\\/]*\.\.['\"\\/]*)",
+            r"-c?(?:eq|ne)\s+['\"\\/]*\.\.['\"\\/]*|"
+            r"-c?(?:in|notin)\s+@\(\s*['\"\\/]*(?:\.|\.\.(?:/)?)['\"\\/]*"
+            r"(?:\s*,\s*['\"\\/]*(?:\.|\.\.(?:/)?)['\"\\/]*)*\s*\))",
             " SAFE_PARENT_LITERAL ",
             normalized_command,
         )

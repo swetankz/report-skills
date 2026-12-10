@@ -2724,6 +2724,8 @@ class EvaluationToolingTests(unittest.TestCase):
                 "$relative.Contains('\\\"'..\\'')",
                 "if ($relative.Contains('../')) { throw 'unsafe path' }",
                 "if ($relative -eq '..') { throw 'unsafe path' }",
+                "if ($entry.FullName -in @('.','..')) { continue }",
+                "if ($entry.FullName -cnotin @('..', '../')) { $safe = $true }",
                 "/usr/bin/env echo bash -lc 'command -v ruby'",
                 "/usr/bin/env printf bash -lc 'command -v ruby'",
                 "bash -lc './tools/get-command fixture/input.txt'",
@@ -2734,6 +2736,15 @@ class EvaluationToolingTests(unittest.TestCase):
                 "& .\\tools\\where.exe fixture/input.txt",
                 "rg -n 'Get-Command|Get-Module -ListAvailable|command -v|which|where.exe' transcript.jsonl",
                 'powershell.exe -Command "rg -n \'Get-Command|where.exe\' transcript.jsonl"',
+                (
+                    r'"C:\runtime\pwsh.exe" -NoProfile -Command '
+                    r"'$validatorTextLines = [System.IO.File]::ReadAllLines("
+                    r'''"'"'.benchmark_skill/report-content-repurposer/scripts/'''
+                    r"validate_derivative_package.ps1'); \"'$validatorTextLines | "
+                    r"Select-Object -First 65; rg -n '\"'Get-Command|Get-Module|"
+                    r"Get-Location|pwsh|python' .benchmark_skill/"
+                    r'report-content-repurposer/scripts/validate_derivative_package.ps1"'
+                ),
                 'pwsh -Command "Write-Output \'Get-Command ruby\'"',
                 "Select-String -Pattern Get-Command transcript.jsonl",
                 "./tools/report-builder --version",
@@ -2753,6 +2764,15 @@ class EvaluationToolingTests(unittest.TestCase):
             for command in allowed:
                 with self.subTest(command=command):
                     self.assertEqual(errors_for(command), [], command)
+
+            for unsafe_parent in (
+                "if ($entry.FullName -in @($variable, '..')) { continue }",
+                "if ($entry.FullName -in @('../secret.txt')) { continue }",
+            ):
+                with self.subTest(command=unsafe_parent):
+                    errors = errors_for(unsafe_parent)
+                    self.assertTrue(errors, unsafe_parent)
+                    self.assertIn("parent path traversal", errors[0])
 
             # Shell heredocs are deliberately fail-closed when they contain
             # discovery-shaped text; reproducing Bash expansion and logical-line

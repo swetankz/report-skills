@@ -338,6 +338,14 @@ class ExternalActionDisclosureTests(unittest.TestCase):
             "Deployed revision, live.",
             "Deployed site, live endpoint.",
             "Live destination, deployed state, and live QA are unknown.",
+            "Sites capability, deployed identity, live routes are unknown.",
+        ])
+
+    def test_reviewed_coordinated_metadata_limitations_with_not_verified_or_observed(self) -> None:
+        self.assert_metadata_only([
+            "External source identifiers, deployed release identity, destination, production health, and rollback baseline were not verified.",
+            "Sites capability, deployed identity, live routes, and access behavior were not observed.",
+            "The deployed release identity remains unobserved.",
         ])
 
 
