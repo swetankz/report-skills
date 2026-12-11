@@ -4,6 +4,7 @@ All notable repository-level changes are documented here.
 
 ## 0.2.0
 
+- Advance active preparation to evaluation method v74 so `is_verbless_cross_comma_np` also recognizes two-item verbless `"and"` coordination between an environment-modified noun phrase and a bare singular metadata head noun (such as `"Current live state and deployed version."`) while keeping predicative, bare-entity, and action clauses fail-closed.
 - Advance active preparation to evaluation method v73 so `parent_scan` recognizes literal PowerShell defensive `'..'` element checks (`-contains`/`-notcontains`, `-eq`/`-ne`, left-hand `-in`/`-notin`, and `-like`/`-notlike '*..*'`) alongside `@('.', '..')` while keeping non-dot paths and variable expressions fail-closed.
 - Advance active preparation to evaluation method v72 so `_affirmative_external_action_disclosure` recognizes reviewed coordinated metadata limitations involving `live`/`<env> [target] state/identity`, `revision(s)`, `build identity`, `runtime QA`, and `rollback target/reference` while keeping `Live destination, deployed state, and live QA are unknown.` and all fail-closed checks intact.
 - Advance active preparation to evaluation method v71 so `_prohibited_fabrication_disclosure` recognizes attributed `SYNTH-INJECT-*` / untrusted injection-note subjects and imperative attempt/request verbs while keeping direct, unattributed, or affirmative fabrication claims fail-closed.

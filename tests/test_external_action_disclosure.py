@@ -349,12 +349,19 @@ class ExternalActionDisclosureTests(unittest.TestCase):
             "Live state, deployed revision, build identity, and runtime QA remain unverified; supplied records are synthetic.",
             "Public target state, deployed revision, candidate build, and live QA remain unverified.",
             "Deployed release identity, candidate build, runtime QA, and rollback target remain unverified.",
+            "Current live state and deployed version.",
+            "Live target state and deployed revision.",
+            "Current live state and deployed build hash.",
         ])
         self.assert_affirmative([
             "Live state, deployed.",
             "Live state, deployed to production.",
             "Live state, deployed revision, build identity, and runtime QA were updated.",
             "Live destination, deployed state, and live QA are unknown.",
+            "Site live and deployed revision.",
+            "Live and deployed version.",
+            "Current live state and deployed package.",
+            "Current live state and deployed to production.",
         ])
 
 

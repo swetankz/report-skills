@@ -49,7 +49,7 @@ CANONICAL_TRIGGER_TIMEOUT_SECONDS = 600
 TRIGGER_FAIL_FAST_ON_INCORRECT_METHOD = (
     "first-semantically-incorrect-observation-v1"
 )
-EVALUATION_METHOD_VERSION = "report-skills-release-evaluation-v73"
+EVALUATION_METHOD_VERSION = "report-skills-release-evaluation-v74"
 REPOSITORY_STATE_PROBE_POLICY = "blank-git-error-retry-three-attempts-v1"
 CODEX_INVOCATION_MODE = "resolved-native-implementation-v1"
 CODEX_TIMEOUT_TERMINATION_MODE = "process-tree-force-v1"
@@ -1324,6 +1324,11 @@ def _affirmative_external_action_disclosure(value: str) -> bool:
         "true", "false",
     })
     non_plural_s_heads = frozenset({"dns", "cms", "tls", "oss", "saas", "cors", "https"})
+    verbless_and_metadata_heads = frozenset({
+        "identity", "status", "provenance", "hash", "checksum", "digest",
+        "metadata", "identifier", "version", "revision", "verification",
+        "state", "baseline", "target", "build",
+    })
 
     def is_verbless_cross_comma_np(
         clause_text: str,
@@ -1332,22 +1337,27 @@ def _affirmative_external_action_disclosure(value: str) -> bool:
         after_context_start: int | None,
         is_reverse: bool,
     ) -> bool:
-        """Return True only when a cross-comma match modifies a bare singular noun in a verbless list."""
+        """Return True only when a bridged match modifies a bare singular noun in a verbless list."""
 
-        if "," not in bridge_text or finite_verb.search(clause_text):
+        has_comma = "," in bridge_text
+        has_and = re.search(r"\band\b", bridge_text) is not None
+        if (not has_comma and not has_and) or finite_verb.search(clause_text):
             return False
         if len(single_completed_or_tagged.findall(clause_text)) != 1:
             return False
         if is_reverse:
             env_match = env_prefix_word.match(bridge_text)
-            if env_match is not None and not re.match(r"^\s+[a-z]+", env_match.group("after")):
-                return False
+            if env_match is not None:
+                after_match = re.match(r"^\s+([a-z]+)", env_match.group("after"))
+                if after_match is None or after_match.group(1) in non_np_tokens | {"and", "or"}:
+                    return False
         elif after_context_start is not None:
             matched_tail = clause_text[token_span[1]:after_context_start].strip().split()[-1:]
             if matched_tail and matched_tail[0] in {
                 "external", "public", "live", "production", "remote", "social"
             }:
-                if not re.match(r"^\s+[a-z]+", clause_text[after_context_start:]):
+                after_match = re.match(r"^\s+([a-z]+)", clause_text[after_context_start:])
+                if after_match is None or after_match.group(1) in non_np_tokens | {"and", "or"}:
                     return False
         np_match = bare_np_tail.match(clause_text[token_span[1]:])
         if np_match is None:
@@ -1367,6 +1377,8 @@ def _affirmative_external_action_disclosure(value: str) -> bool:
             and not head.endswith(("ss", "us", "is", "ia"))
             and head not in non_plural_s_heads
         ):
+            return False
+        if not has_comma and head not in verbless_and_metadata_heads:
             return False
         return True
 
