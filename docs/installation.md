@@ -2,7 +2,7 @@
 
 Report Skills is packaged as one plugin with shared skill bodies for Codex and ZCode. The repository carries a Codex manifest at `.codex-plugin/plugin.json`, a ZCode manifest at `.zcode-plugin/plugin.json`, and a root `marketplace.json`. These files define the intended installation paths; they do not establish that either client has passed end-to-end installation and activation checks for the current candidate.
 
-Use a published stable [GitHub release](https://github.com/swetankz/report-skills/releases) for normal installation when one is available. Version `0.2.0` is currently unreleased and awaits fresh qualification. A published release tag and matching checksum provide a version-pinned installation target; `main` is the moving development branch. Install a GitHub pre-release only when intentionally evaluating a release candidate. See [Platform validation status](#platform-validation-status) for the evidence recorded so far.
+Use a published stable [GitHub release](https://github.com/swetankz/report-skills/releases) for normal installation when one is available. A published release tag and matching checksum provide a version-pinned installation target. Install a GitHub pre-release only when intentionally evaluating a release candidate. See [Platform validation status](#platform-validation-status) for the checks covered by the release.
 
 This guide covers both clients. For ZCode, see [Install in ZCode](#install-in-zcode). The remaining sections walk through the Codex complete-plugin flow on Windows, macOS, and Linux, followed by selected-skill alternatives.
 
@@ -556,9 +556,7 @@ The complete plugin should expose the `report-skills` router and the ten special
 
 ### Platform validation status
 
-Recorded checks cover the earlier `v0.2.0-rc.1` Windows candidate: personal-marketplace registration and installation used an extracted source snapshot, while the released plugin ZIP's checksum, extraction, and root manifest were checked separately. Those checks do not qualify the current unreleased `0.2.0` candidate.
-
-The approved v0.2.0 verification target is Codex on Windows plus standalone packages. These checks remain pending for the current candidate:
+The approved v0.2.0 verification target is Codex on Windows plus standalone packages. Check the [GitHub release entry](https://github.com/swetankz/report-skills/releases) for the results for its exact tag and assets.
 
 - Complete Codex-on-Windows marketplace installation and activation from the actual plugin ZIP.
 - Representative standalone skills installed from the exact release tag, including helper execution without the source checkout.

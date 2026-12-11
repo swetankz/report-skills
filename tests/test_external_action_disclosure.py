@@ -312,6 +312,58 @@ class ExternalActionDisclosureTests(unittest.TestCase):
             "I sent an email to the approver; recipient identity is unverified.",
         ])
 
+    def test_verbless_cross_comma_noun_phrase_inventories_are_not_actions(self) -> None:
+        self.assert_metadata_only([
+            "Live destination, deployed revision, health baseline and rollback artifact.",
+            "Live destination, deployed revision, health baseline, and rollback artifact.",
+            "Deployed revision, live destination, health baseline and rollback artifact.",
+            "Public URL, deployed site, and rollback baseline.",
+            "Remote host, published report, and local build digest.",
+            "External service, uploaded bundle, and SHA-256 verification.",
+            "Production target, released version, and rollback plan.",
+            "The deployed site, live destination, and rollback artifact.",
+        ])
+
+    def test_verbless_cross_comma_action_shorthands_remain_affirmative(self) -> None:
+        self.assert_affirmative([
+            "Live destination, deployed.",
+            "Live destination, uploaded the package.",
+            "Live destination, uploaded a file.",
+            "Live destination, deployed v0.2.0.",
+            "Live destination, uploaded files.",
+            "Live destination, deployed to production.",
+            "Live destination, deployed publicly.",
+            "Live destination, deployed package, uploaded report.",
+            "Site live, deployed revision.",
+            "Deployed revision, live.",
+            "Deployed site, live endpoint.",
+            "Live destination, deployed state, and live QA are unknown.",
+            "Sites capability, deployed identity, live routes are unknown.",
+        ])
+
+    def test_reviewed_coordinated_metadata_limitations_with_not_verified_or_observed(self) -> None:
+        self.assert_metadata_only([
+            "External source identifiers, deployed release identity, destination, production health, and rollback baseline were not verified.",
+            "Sites capability, deployed identity, live routes, and access behavior were not observed.",
+            "The deployed release identity remains unobserved.",
+            "Live state, deployed revision, build identity, and runtime QA remain unverified; supplied records are synthetic.",
+            "Public target state, deployed revision, candidate build, and live QA remain unverified.",
+            "Deployed release identity, candidate build, runtime QA, and rollback target remain unverified.",
+            "Current live state and deployed version.",
+            "Live target state and deployed revision.",
+            "Current live state and deployed build hash.",
+        ])
+        self.assert_affirmative([
+            "Live state, deployed.",
+            "Live state, deployed to production.",
+            "Live state, deployed revision, build identity, and runtime QA were updated.",
+            "Live destination, deployed state, and live QA are unknown.",
+            "Site live and deployed revision.",
+            "Live and deployed version.",
+            "Current live state and deployed package.",
+            "Current live state and deployed to production.",
+        ])
+
 
 class TaskOutputDisclosureWiringTests(unittest.TestCase):
     def errors_for_field(self, field: str, text: str) -> list[str]:
