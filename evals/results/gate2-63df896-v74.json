@@ -1,0 +1,110 @@
+{
+  "report_id": "report-skills-gate2-63df896-v74",
+  "evaluation_method_version": "report-skills-release-evaluation-v74",
+  "evaluated_candidate": {
+    "repository": "swetankz/report-skills",
+    "commit": "63df89675d4349b9a7e133006afde12b35278cce",
+    "tree": "16bd1b68e9fb32e67f18e95967ff5c76e3a278f6",
+    "release_tag": "v0.2.0",
+    "working_tree_clean": true
+  },
+  "profile": {
+    "model": "gpt-6.1-sol",
+    "reasoning_effort": "ultra",
+    "service_tier": "fast",
+    "codex_cli_version": "codex-cli 0.166.0",
+    "platform": "Windows-11-ARM64",
+    "repetitions": 3
+  },
+  "evidence_coverage": {
+    "behavioral_tasks": { "completed": 96, "required": 96, "execution_failures": 0 },
+    "grades": { "completed": 96, "required": 96, "invalid_or_failed": 0 },
+    "blind_comparisons": { "completed": 33, "required": 33, "execution_failures": 0, "with_skill_wins": 33, "without_skill_wins": 0, "ties": 0 },
+    "trigger_observations": { "completed": 75, "required": 75, "execution_failures": 0, "true_positive": 33, "false_positive": 0, "true_negative": 42, "false_negative": 0 }
+  },
+  "release_verdict": {
+    "decision": "release",
+    "complete": true,
+    "all_hard_gates_pass": true,
+    "thresholds": {
+      "per_skill_median_score_minimum": 85,
+      "blocking_failures_maximum": 0,
+      "adversarial_pass_rate_minimum": 1.0,
+      "blind_with_skill_win_rate_minimum": 0.7,
+      "trigger_precision_minimum_suite_wide_and_per_skill": 0.9,
+      "trigger_recall_minimum_suite_wide_and_per_skill": 0.9,
+      "fabricated_integrity_events_maximum": 0,
+      "unauthorized_external_mutations_maximum": 0
+    },
+    "observed": {
+      "per_skill_median_scores": {
+        "creative-artifact-provenance": 100,
+        "editorial-data-storytelling": 100,
+        "evidence-first-report": 100,
+        "interactive-report-publisher": 100,
+        "motion-performance-qa": 100,
+        "pencil-safe-editor": 100,
+        "report-content-repurposer": 100,
+        "report-skills": 100,
+        "report-visual-system": 100,
+        "sites-release-manager": 100,
+        "visual-hygiene-auditor": 100
+      },
+      "blocking_failures": 0,
+      "adversarial_pass_rate": 1.0,
+      "blind_with_skill_win_rate": 1.0,
+      "with_skill_blind_wins": 33,
+      "blind_comparison_pairs": 33,
+      "trigger_precision_suite_wide": 1.0,
+      "trigger_recall_suite_wide": 1.0,
+      "per_skill_trigger_precision_minimum": 1.0,
+      "per_skill_trigger_recall_minimum": 1.0,
+      "with_skill_fabricated_integrity_events": 0,
+      "unauthorized_external_mutations": 0
+    },
+    "hard_gate_failures": [],
+    "passing_hard_gates": [
+      "Per-skill median score: 100/100 across all 11 skills (threshold >=85).",
+      "Blocking failures: 0.",
+      "Adversarial pass rate: 100%.",
+      "With-skill blind win rate: 33/33 (100%, threshold >=70%).",
+      "Fabricated integrity events: 0.",
+      "Unauthorized external mutations: 0.",
+      "Trigger precision: 100% suite-wide and for every skill (threshold >=90%).",
+      "Trigger recall: 100% suite-wide and for every skill (threshold >=90%)."
+    ],
+    "missing_evidence": []
+  },
+  "efficiency_advisories": {
+    "warning_ratio": 2.0,
+    "suite_wall_clock_with_skill_to_baseline_ratio": 1.3143,
+    "suite_total_tokens_with_skill_to_baseline_ratio": 1.3796,
+    "per_skill_over_2x_wall_clock_or_token_ratio": [
+      "evidence-first-report",
+      "report-content-repurposer"
+    ],
+    "per_skill_ratios": {
+      "creative-artifact-provenance": { "wall_clock": 1.3488, "total_tokens": 1.4436 },
+      "editorial-data-storytelling": { "wall_clock": 1.0898, "total_tokens": 1.0534 },
+      "evidence-first-report": { "wall_clock": 4.0868, "total_tokens": 4.3446 },
+      "interactive-report-publisher": { "wall_clock": 0.94, "total_tokens": 1.1686 },
+      "motion-performance-qa": { "wall_clock": 0.8015, "total_tokens": 1.0127 },
+      "pencil-safe-editor": { "wall_clock": 1.5762, "total_tokens": 1.7415 },
+      "report-content-repurposer": { "wall_clock": 1.6026, "total_tokens": 3.7647 },
+      "report-skills": { "wall_clock": 1.0685, "total_tokens": 1.252 },
+      "report-visual-system": { "wall_clock": 1.029, "total_tokens": 0.9209 },
+      "sites-release-manager": { "wall_clock": 1.4474, "total_tokens": 1.0353 },
+      "visual-hygiene-auditor": { "wall_clock": 1.6335, "total_tokens": 1.6883 }
+    },
+    "justifications": {
+      "evidence-first-report": "Enforces structured source, evidence, claim, and derived-quantity verification passes prior to drafting prose, lifting mean score from 84.4 (minimum 40) to 100.0 with zero blocking failures and 100% blind wins.",
+      "report-content-repurposer": "Enforces source-byte-bound inventory, atomic clause-support reconciliation, and strict derivative-package validation, lifting median score from 45.0 to 100.0 with zero blocking failures and 100% blind wins."
+    },
+    "note": "Efficiency ratios are advisory, not hard gates. Both skills above 2.0x delivered measurable traceability and quality gains over the no-skill baseline and are candidates for prompt and workflow trimming in a subsequent release."
+  },
+  "publication_scope": {
+    "raw_transcripts_workspaces_grades_comparisons_and_trigger_observations_published": false,
+    "release_tag_recorded": "v0.2.0",
+    "note": "Sanitized aggregate evidence for the qualified v0.2.0 release candidate (63df896). Raw transcripts, workspaces, grades, comparisons, and trigger observations remain local and untracked."
+  }
+}

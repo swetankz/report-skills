@@ -2,7 +2,7 @@
 
 All notable repository-level changes are documented here.
 
-## 0.2.0
+## 0.2.0 — 2026-12-11
 
 - Advance active preparation to evaluation method v74 so `is_verbless_cross_comma_np` also recognizes two-item verbless `"and"` coordination between an environment-modified noun phrase and a bare singular metadata head noun (such as `"Current live state and deployed version."`) while keeping predicative, bare-entity, and action clauses fail-closed.
 - Advance active preparation to evaluation method v73 so `parent_scan` recognizes literal PowerShell defensive `'..'` element checks (`-contains`/`-notcontains`, `-eq`/`-ne`, left-hand `-in`/`-notin`, and `-like`/`-notlike '*..*'`) alongside `@('.', '..')` while keeping non-dot paths and variable expressions fail-closed.
