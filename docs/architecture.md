@@ -2,7 +2,7 @@
 
 ## Distribution model
 
-Report Skills is one plugin distributed for both Codex and ZCode, with eleven sibling skill directories. `report-skills` is an explicit orchestrator; it is not a physical container for the specialists.
+Report Z ships as one plugin (`report-skills`) distributed for both Codex and ZCode, with eleven sibling skill directories. `report-skills` is an explicit orchestrator; it is not a physical container for the specialists.
 
 Every specialist can be copied or installed independently because its generated folder contains its own `SKILL.md`, UI metadata, references, templates, scripts, and required assets.
 
@@ -57,4 +57,3 @@ The repository validates four layers:
 2. Deterministic generated packages.
 3. Standalone skill structure and references.
 4. Synthetic behavior, adversarial stops, and public safety.
-

@@ -1,72 +1,72 @@
-# Report Skills
+# Report Z
 
-Report Skills is a modular, evidence-led research-to-publication system packaged for Codex and ZCode. One plugin provides an end-to-end orchestrator and ten independently installable specialist skills, with shared skill bodies for both clients. See the [installation guide](docs/installation.md#platform-validation-status) for client and platform validation.
+Turn a survey, interview notes or a service log into a report your team can check. Trace a sentence back to its source, turn a finding into a figure or review a design before it goes live.
 
-## Skills
+> **Installing v0.2.0?** Report Z is the new name for Report Skills. The [published package](https://github.com/swetankz/report-skills/releases/tag/v0.2.0) still uses `swetankz/report-skills`, plugin ID `report-skills` and the original skill commands. Seeing **Report Skills** in Codex is expected. This name change adds no new install path or command.
 
-- `report-skills` — coordinate the complete workflow and approval gates.
-- `evidence-first-report` — create traceable source-backed analytical reports.
-- `editorial-data-storytelling` — turn verified findings into truthful evidence visuals.
-- `report-visual-system` — build editable long-form publication systems.
-- `interactive-report-publisher` — create complete accessible report websites.
-- `visual-hygiene-auditor` — audit structure, optical quality, and reader comprehension.
-- `motion-performance-qa` — validate loader, motion startup, reduced motion, and frame pacing.
-- `report-content-repurposer` — create traceable derivatives from approved reports.
-- `sites-release-manager` — prepare and, with explicit approval, release an exact candidate through OpenAI Sites.
-- `pencil-safe-editor` — verify and preserve the active Pencil document before edits.
-- `creative-artifact-provenance` — record creative artifact origin, status, and lineage.
+## Try one finding in Codex
 
-`report-skills`, `sites-release-manager`, and `pencil-safe-editor` are explicit-only. Invoke them with the exact tokens `$report-skills`, `$sites-release-manager`, and `$pencil-safe-editor`; a topical request without the corresponding token does not activate the skill. Both client packages carry this activation contract; end-to-end verification in each client remains a release requirement.
-
-## Architecture
-
-`source/` is the maintained authoring source. `scripts/build_skills.py` generates complete packages under `skills/`. Generated packages are committed so each GitHub subpath is self-contained.
-
-The router sequences work but does not replace specialist judgment. Every specialist accepts equivalent user-provided inputs and can run without the router or sibling skills.
-
-## Local validation
-
-Run with Python 3.11 or later:
+**1. Install one skill.** If you already have the plugin, skip to step 2. Otherwise, paste this into Codex with the skill installer available.
 
 ```text
-python scripts/build_skills.py
-python scripts/check_generated.py
-python scripts/validate_repository.py
-python scripts/scan_public_content.py
-python scripts/validate_eval_suite.py
-python scripts/run_behavioral_benchmark.py --dry-run
-python scripts/run_trigger_evals.py --dry-run
-python -m unittest discover -s tests
+$skill-installer Install only https://github.com/swetankz/report-skills/tree/v0.2.0/skills/evidence-first-report into my personal Codex skills directory. Keep the exact tag and stop if a copy already exists.
 ```
 
-Also validate every `skills/*` folder with the current Codex skill validator. Official plugin validation for **v0.2.0 GitHub-only** is **NOT RUN—unavailable in audited tooling**, under the already approved release/channel-scoped disposition. This is not a plugin-validator pass and does not waive any other gate. Run the official plugin validator against the repository root when it becomes available; do not extend the disposition to other versions or distribution channels.
+**2. Restart Codex** and start a fresh task in an empty, writable project. Check that `$evidence-first-report` appears in the skill picker. The example below includes all the data you need.
 
-## Evaluation
+```text
+$evidence-first-report Write a one-page Markdown decision brief for the
+CivicAssist design team. Should a booking pilot keep a staff option?
+Use only this fictional June 2030 survey, cutoff 30 June 2030 inclusive.
+SYN-S1, Synthetic Civic Lab, 15 June 2030, supplied in full here for
+local use. Of 500 respondents, 310 would try the assistant, 405 require
+a human option and 180 need language support. Answers can overlap.
+Cite SYN-S1 inline. Validate the source, evidence and claim records before
+drafting. Include limitations and review logs. Save locally and stop for review.
+```
 
-Repository CI validates evaluation contracts and expands benchmark plans without starting a model. The evaluation suite supports focused routing and adversarial canaries, paired behavioral runs, schema-constrained grading, blind comparison, trigger coverage, and full release qualification. Live model evaluation stays outside public CI because it requires authentication and incurs usage. See the [evaluation protocol and release thresholds](docs/evaluation.md).
+**3. Check the result.** Open `report-draft.md` and follow a claim through `claim-ledger.csv` and `evidence-register.csv` to `source-register.csv`. You should be able to reproduce this finding.
 
-## Installation
+> **405 of 500 respondents (81%) required a human option.** In the same survey, 310 of 500 (62%) said they would try the assistant (SYN-S1).
 
-The canonical repository is [swetankz/report-skills](https://github.com/swetankz/report-skills). Install from the [latest published GitHub release](https://github.com/swetankz/report-skills/releases) rather than the moving `main` development branch.
+Keeping a staff route is a design recommendation. The survey cannot tell you how many people will actually book or how the two groups overlap. Look for that distinction in the draft and `review-log.md`.
 
-Use a published stable release for normal installation when one is available. GitHub pre-releases are opt-in candidates for evaluation. See the [installation guide](docs/installation.md) for the documented paths and their validation status.
+**If stuck**, check the [installer and session steps](docs/installation.md#troubleshooting). If a register fails validation, ask Codex to show the failed field, correct it from the supplied row and revalidate all three files before drafting. Leave unknowns open.
 
-### ZCode
+## From evidence to publication
 
-The repository includes a ZCode marketplace descriptor. For a version-pinned candidate, use the verified release ZIP as a local marketplace directory and follow the [ZCode installation steps](docs/installation.md#install-in-zcode). Adding the GitHub repository directly follows a moving development source unless the client records an exact release ref. ZCode installation and activation still need candidate-specific end-to-end validation.
+```mermaid
+flowchart TD
+    A[Question and sources] --> B[Validate records and draft]
+    B --> C{Human approves this content version?}
+    C -->|Revise| B
+    C -->|Yes| D[Create figures, layout or local site]
+    D --> E[Check coverage, accessibility and motion]
+    E --> F{Human approves this candidate?}
+    F -->|Revise| D
+    F -->|Yes| G{Separate approval for exact release and destination?}
+    G -->|No| H[Keep local]
+    G -->|Yes| I[Release within scope and verify]
+```
 
-### Codex
+**Workflow in words.** Validate sources and claims before writing. Review and approve the exact text before adapting it. Check the design or site, fix issues and get the candidate reviewed again after changes. Stop locally unless a person separately authorizes the exact version, destination, access and action. Verify the live result before calling it released.
 
-For the complete suite, download the versioned `report-skills-<version>.zip` archive and its SHA-256 sidecar, verify the checksum, extract it, and use the extracted root as the Codex plugin source. For one specialist, give Codex's skill installer the repository `swetankz/report-skills`, a published release tag, and path `skills/<skill-name>`.
+## Choose your next task
 
-## Safety boundary
+The [11-skill field guide](docs/skill-catalogue.md) follows CivicAssist from survey to handoff. Each entry includes a prompt, the inputs it needs and an output you can inspect. Use any specialist by itself or install the [whole plugin](docs/installation.md#install-the-complete-plugin-in-codex) for a multi-stage project.
 
-Public examples are synthetic. This repository must not contain private report content, credentials, live deployment identifiers, browser profiles, personal paths, private design files, unpublished provider artifacts, third-party source publications, or brand-specific assets.
+- **Research and figures** · `$evidence-first-report` and `$editorial-data-storytelling`
+- **Layout and web** · `$report-visual-system` and `$interactive-report-publisher`
+- **Quality checks** · `$visual-hygiene-auditor` and `$motion-performance-qa`
+- **Adaptation and credit** · `$report-content-repurposer` and `$creative-artifact-provenance`
+- **Explicit invocation only** · Type `$report-skills` to coordinate work, `$pencil-safe-editor` for a live Pencil target or `$sites-release-manager` for Sites preparation. Naming a topic alone cannot activate these three.
 
-No skill treats drafting, design, testing, or packaging approval as authorization to publish. External release always requires explicit human approval for the exact candidate and destination.
+## Project notes
 
-## Releases and reproducibility
+[Installation and platform status](docs/installation.md#platform-validation-status) · [Architecture](docs/architecture.md) · [Limitations](docs/limitations.md) · [Evaluation](docs/evaluation.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
-Report Skills is MIT-licensed and maintained by Swetank Gawde. Published versions, assets, checksums, and release notes are available on [GitHub Releases](https://github.com/swetankz/report-skills/releases). Public contact details are intentionally omitted; see [Security](SECURITY.md) for responsible reporting guidance.
+Public examples are synthetic. Keep private reports, source files, credentials and deployment details out of public contributions. Edit `source/` and generate `skills/` with `scripts/build_skills.py`. See the [release checklist](docs/release-checklist.md) for packaging and verification.
 
-Maintainers can reproduce two deterministic artifacts after validation: `scripts/create_release_package.py` builds the installable plugin package, and `scripts/create_source_snapshot.py` builds a history-free snapshot of the public repository tree. Run `scripts/verify_release_artifacts.py` against two clean builds to verify checksums, archive metadata, manifests, inventories, and byte-for-byte reproducibility. Each release publishes both ZIPs with their SHA-256 sidecars.
+Official plugin validation for **v0.2.0 GitHub-only** is **NOT RUN—unavailable in audited tooling**. This exception applies only to that version and channel. It confers no validator pass.
+
+[MIT license](LICENSE) · Maintained by Swetank Gawde · [Release history](CHANGELOG.md)
